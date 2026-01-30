@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galactic ID Registry</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --neon-blue: #00d4ff;
+            --deep-black: #01050a;
+            --metal: linear-gradient(145deg, #0a1f33 0%, #00050a 50%, #051a2e 100%);
+        }
+
+        body {
+            background-color: var(--deep-black);
+            color: var(--neon-blue);
+            font-family: 'Share Tech Mono', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        /* --- Input Screen --- */
+        #input-screen {
+            background: rgba(0, 15, 30, 0.98);
+            padding: 25px;
+            border: 1px solid var(--neon-blue);
+            border-radius: 15px;
+            width: 95%;
+            max-width: 500px;
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.15);
+            z-index: 10;
+        }
+
+        .form-group { margin-bottom: 12px; width: 100%; }
+        label { display: block; font-size: 10px; text-transform: uppercase; margin-bottom: 4px; opacity: 0.8; }
+        input, select {
+            width: 100%; padding: 10px; background: #000; border: 1px solid var(--neon-blue);
+            color: #fff; font-family: 'Share Tech Mono', monospace; border-radius: 5px; box-sizing: border-box;
+        }
+
+        /* --- Loading Screen --- */
+        #loading-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--deep-black);
+            z-index: 1000;
+        }
+
+        .loader-circle {
+            width: 80px; height: 80px;
+            border: 4px solid #000;
+            border-top: 4px solid var(--neon-blue);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* --- Metallic ID Container --- */
+        #id-display-container { display: none; flex-direction: column; align-items: center; }
+
+        .circuit-frame {
+            position: relative;
+            padding: 4px; 
+            background: linear-gradient(90deg, var(--neon-blue) 50%, transparent 50%), 
+                        linear-gradient(90deg, var(--neon-blue) 50%, transparent 50%), 
+                        linear-gradient(0deg, var(--neon-blue) 50%, transparent 50%), 
+                        linear-gradient(0deg, var(--neon-blue) 50%, transparent 50%);
+            background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+            background-size: 20px 2px, 20px 2px, 2px 20px, 2px 20px;
+            background-position: 0 0, 100% 100%, 0 100%, 100% 0;
+            animation: circuit-move 1s infinite linear;
+            border-radius: 34px;
+        }
+
+        @keyframes circuit-move {
+            from { background-position: 0 0, 100% 100%, 0 100%, 100% 0; }
+            to { background-position: 20px 0, calc(100% - 20px) 100%, 0 calc(100% - 20px), 100% 20px; }
+        }
+
+        #galactic-id-card {
+            width: 750px; height: 480px;
+            background: var(--metal);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 30px; padding: 30px;
+            position: relative; box-sizing: border-box; overflow: hidden;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.7);
+        }
+
+        /* --- High Visibility Stars --- */
+        .starfield {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Pure CSS Stars using Box Shadows for high performance/visibility */
+        .stars-layer {
+            width: 2px; height: 2px;
+            background: transparent;
+            box-shadow: 120px 40px #fff, 250px 90px #fff, 400px 30px #fff, 
+                        600px 150px #fff, 100px 300px #fff, 550px 400px #fff, 
+                        300px 200px var(--neon-blue), 680px 350px var(--neon-blue),
+                        50px 150px #fff, 450px 380px #fff, 200px 420px #fff;
+            animation: twinkle 3s infinite ease-in-out;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .scan-line {
+            position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(to right, transparent, rgba(0, 212, 255, 0.1), transparent);
+            animation: scan 4s infinite linear; pointer-events: none; z-index: 10;
+        }
+
+        @keyframes scan { 0% { left: -100%; } 100% { left: 100%; } }
+
+        .header { border-bottom: 2px solid var(--neon-blue); padding-bottom: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; z-index: 5; position: relative; }
+        .pass-title { font-family: 'Orbitron', sans-serif; font-size: 28px; font-weight: 900; }
+
+        .main-content { display: flex; gap: 30px; position: relative; z-index: 5; }
+
+        .photo-container {
+            width: 180px; height: 220px;
+            border: 2px solid var(--neon-blue); background: #000;
+            border-radius: 12px; overflow: hidden; cursor: pointer;
+            box-shadow: inset 0 0 20px var(--neon-blue); position: relative;
+        }
+        
+        #id-photo { width: 100%; height: 100%; object-fit: cover; display: none; position: relative; z-index: 2; }
+        #default-icon { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; position: relative; z-index: 2; }
+        #default-icon svg { width: 120px; fill: var(--neon-blue); opacity: 0.7; }
+
+        .data-fields { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .label-text { font-size: 8px; color: var(--neon-blue); opacity: 0.6; text-transform: uppercase; }
+        .value-text { font-size: 14px; color: #fff; font-family: 'Orbitron', sans-serif; }
+
+        .warning-area { position: absolute; bottom: 55px; width: calc(100% - 60px); border-top: 1px solid rgba(255, 0, 0, 0.3); padding-top: 8px; text-align: center; z-index: 5; }
+        .warning-text { font-size: 9px; color: #ff3333; font-weight: bold; }
+
+        .footer { position: absolute; bottom: 12px; width: 85%; display:flex; justify-content:space-between; font-size:10px; z-index: 5; }
+
+        .btn { width: 100%; padding: 15px; background: var(--neon-blue); color: #000; border: none; font-weight: bold; font-family: 'Orbitron', sans-serif; cursor: pointer; border-radius: 8px; margin-top: 10px; transition: 0.3s; }
+        .btn:hover { box-shadow: 0 0 15px var(--neon-blue); }
+    </style>
+</head>
+<body>
+
+    <div id="loading-screen">
+        <div class="loader-circle"></div>
+        <h2 style="margin-top: 20px; font-family: 'Orbitron';">ENCRYPTING BIOMETRICS</h2>
+        <div id="load-percent">0%</div>
+    </div>
+
+    <div id="input-screen">
+        <h2>CENTRAL REGISTRY</h2>
+        <div class="form-group">
+            <label>Legal Identification Name *</label>
+            <input type="text" id="inName" placeholder="Identity Required">
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <div class="form-group">
+                <label>Date of Origin *</label>
+                <input type="text" id="inDOB" placeholder="e.g. 24 AUG 2010">
+            </div>
+            <div class="form-group">
+                <label>Gender</label>
+                <select id="inGender">
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <div class="form-group">
+                <label>Home Planet</label>
+                <input type="text" id="inPlanet" placeholder="Earth">
+            </div>
+            <div class="form-group">
+                <label>Star System</label>
+                <input type="text" id="inSystem" placeholder="Sol System">
+            </div>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <div class="form-group">
+                <label>Home Galaxy</label>
+                <select id="inGalaxy" onchange="updateArms()">
+                    <option value="Milky Way">Milky Way</option>
+                    <option value="Andromeda">Andromeda</option>
+                    <option value="Triangulum">Triangulum</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Galaxy Arm / Tail</label>
+                <select id="inTail"></select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Clearance Level</label>
+            <select id="inRank">
+                <option>CIVILIAN</option>
+                <option>EXPLORER</option>
+                <option>DIPLOMAT</option>
+                <option>GUARDIAN</option>
+            </select>
+        </div>
+        <button class="btn" onclick="validateAndProcess()">ISSUE DATA CARD</button>
+    </div>
+
+    <input type="file" id="photoInput" style="display: none;" onchange="handlePhoto(event)">
+
+    <div id="id-display-container">
+        <div class="circuit-frame">
+            <div id="galactic-id-card">
+                <div class="scan-line"></div>
+                <div class="starfield">
+                    <div class="stars-layer"></div>
+                </div>
+                
+                <div class="header">
+                    <div class="pass-title">GALACTIC ID</div>
+                    <div id="resUIN" style="font-size: 14px;">UIN: 0000-0000</div>
+                </div>
+
+                <div class="main-content">
+                    <div class="photo-container" onclick="document.getElementById('photoInput').click()" title="Click to Upload Selfie">
+                        <div id="default-icon"><svg viewBox="0 0 24 24"><path d="M12,4c2.21,0,4,1.79,4,4s-1.79,4-4,4s-4-1.79-4-4S9.79,4,12,4z M12,13c-2.67,0-8,1.34-8,4v3h16v-3C20,14.34,14.67,13,12,13z"/></svg></div>
+                        <img id="id-photo" alt="Photo">
+                    </div>
+
+                    <div class="data-fields">
+                        <div style="grid-column: span 2;">
+                            <div class="label-text">Identity Designation</div>
+                            <div class="value-text" id="resName">---</div>
+                        </div>
+                        <div><div class="label-text">Origin Date</div><div class="value-text" id="resDOB">---</div></div>
+                        <div><div class="label-text">Gender</div><div class="value-text" id="resGender">---</div></div>
+                        <div><div class="label-text">Home World</div><div class="value-text" id="resPlanet">---</div></div>
+                        <div><div class="label-text">Home Galaxy</div><div class="value-text" id="resGalaxy">---</div></div>
+                        <div><div class="label-text">Clearance</div><div class="value-text" id="resRank">---</div></div>
+                        <div style="grid-column: span 2;">
+                            <div class="label-text">Galaxy Tail & Dist. to Center</div>
+                            <div class="value-text"><span id="resTail">---</span> // <span id="resArmDist">---</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="warning-area">
+                    <div class="warning-text">⚠️ WARNING: KEEP ID 5 SCHWARZSCHILD RADII CLEAR OF SINGULARITIES</div>
+                </div>
+
+                <div class="footer">
+                    <div id="resSector">SECTOR: 01</div>
+                    <div>VERIFIED: 0.14-STAMP</div>
+                </div>
+            </div>
+        </div>
+
+        <button class="btn" onclick="saveID()" style="width: 300px; margin-top: 30px;">SAVE METALLIC ID</button>
+        <button class="btn" onclick="resetUI()" style="width: 300px; background:none; border:1px solid #fff; color:#fff; margin-top:10px;">MODIFY INFORMATION</button>
+    </div>
+
+    <script>
+        const galaxyData = {
+            "Milky Way": { "Orion Arm": "26,000 LY", "Perseus Arm": "21,000 LY" },
+            "Andromeda": { "Outer Arm": "75,000 LY", "Inner Ring": "15,000 LY" },
+            "Triangulum": { "Main Spiral Arm 1": "10,000 LY", "Minor Tail Segment": "18,000 LY" }
+        };
+
+        function updateArms() {
+            const gal = document.getElementById("inGalaxy").value;
+            const tail = document.getElementById("inTail");
+            tail.innerHTML = "";
+            Object.keys(galaxyData[gal]).forEach(a => {
+                let o = document.createElement("option"); o.value = a; o.innerHTML = a; tail.appendChild(o);
+            });
+        }
+        updateArms();
+
+        function handlePhoto(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    document.getElementById('id-photo').src = e.target.result;
+                    document.getElementById('id-photo').style.display = 'block';
+                    document.getElementById('default-icon').style.display = 'none';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function validateAndProcess() {
+            const name = document.getElementById('inName').value;
+            const dob = document.getElementById('inDOB').value;
+            
+            if(!name || !dob) {
+                alert("ACCESS DENIED: Name and Date of Birth are mandatory fields.");
+                return;
+            }
+
+            document.getElementById('input-screen').style.display = 'none';
+            document.getElementById('loading-screen').style.display = 'flex';
+            
+            let percent = 0;
+            const interval = setInterval(() => {
+                percent += 5;
+                document.getElementById('load-percent').innerText = percent + "%";
+                if(percent >= 100) {
+                    clearInterval(interval);
+                    showID();
+                }
+            }, 40);
+        }
+
+        function showID() {
+            const gal = document.getElementById('inGalaxy').value;
+            const arm = document.getElementById('inTail').value;
+
+            document.getElementById('resName').innerText = document.getElementById('inName').value.toUpperCase();
+            document.getElementById('resDOB').innerText = document.getElementById('inDOB').value.toUpperCase();
+            document.getElementById('resGender').innerText = document.getElementById('inGender').value.toUpperCase();
+            document.getElementById('resPlanet').innerText = document.getElementById('inPlanet').value.toUpperCase() || "UNKNOWN";
+            document.getElementById('resGalaxy').innerText = gal.toUpperCase();
+            document.getElementById('resTail').innerText = arm.toUpperCase();
+            document.getElementById('resArmDist').innerText = galaxyData[gal][arm];
+            document.getElementById('resRank').innerText = document.getElementById('inRank').value;
+            document.getElementById('resUIN').innerText = "UIN: " + Math.floor(1000+Math.random()*8999) + "-" + Math.random().toString(36).substr(2, 4).toUpperCase();
+            
+            document.getElementById('loading-screen').style.display = 'none';
+            document.getElementById('id-display-container').style.display = 'flex';
+        }
+
+        function resetUI() {
+            document.getElementById('id-display-container').style.display = 'none';
+            document.getElementById('input-screen').style.display = 'block';
+        }
+
+        function saveID() {
+            html2canvas(document.getElementById('galactic-id-card'), { backgroundColor: '#01050a', scale: 2 }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'Galactic_ID.png';
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        }
+    </script>
+</body>
+</html>
